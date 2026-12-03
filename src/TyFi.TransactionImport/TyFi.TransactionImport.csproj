@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PackageId>TyFi.TransactionImport</PackageId>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <Authors>TyFi Consulting</Authors>
+    <Description>In-memory statement parsing and transaction enrichment.</Description>
+    <RepositoryUrl>https://github.com/TyFi-Consulting/transaction-import</RepositoryUrl>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+    <PackageReference Include="CsvHelper" Version="33.1.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="8.0.2" />
+  </ItemGroup>
+</Project>
