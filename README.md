@@ -61,9 +61,13 @@ fixtures belong in this repository.
 
 ## Consumer references and release
 
-During development, the personal finance app (`bank-account-transaction-importer`)
-and `business-books` should use a local `ProjectReference` to the library project in
-this sibling checkout. When development is complete, add a GitHub Actions release
-workflow to publish `TyFi.TransactionImport` to nuget.org. Then replace both apps'
-local project references with versioned `PackageReference` entries and verify each
-app restores and builds without the library checkout. Do not publish during development.
+Consumers use a versioned `PackageReference` to `TyFi.TransactionImport` from nuget.org.
+For unpublished changes, pack to a temporary local feed and test the resulting NuGet
+package rather than depending on a sibling checkout.
+
+Pull requests run the tests and pack without publishing. To release, configure a
+nuget.org trusted publishing policy for the `TyFi-Consulting/transaction-import`
+repository and the `release.yml` workflow, and set the GitHub Actions variable
+`NUGET_USER` to the matching NuGet username. Push a version tag (for example
+`v0.1.0`) on the reviewed commit. The tag supplies the package version; the publish
+job uses a short-lived OIDC credential, not a stored API key.
