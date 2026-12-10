@@ -5,22 +5,87 @@ namespace TyFi.TransactionImport.Tests;
 
 public class OfxTests
 {
+    private static string Leaf(bool sgml, string name, string value) => $"<{name}>{value}" + (sgml ? "" : $"</{name}>");
+
+    private static (string Content, string Row) Sample(bool sgml)
+    {
+        var row = "<STMTTRN>" + Leaf(sgml, "TRNAMT", "-12.40") + Leaf(sgml, "DTPOSTED", "20250104120000[-5:EST]") + Leaf(sgml, "FITID", "TEST-ID") +
+            Leaf(sgml, "NAME", sgml ? "Books & paper" : "Books &amp; paper") + "</STMTTRN>";
+        var content = (sgml ? "OFXHEADER:100\nDATA:OFXSGML\n\n" : "<?xml version=\"1.0\"?>") + "<OFX><CCSTMTRS>" +
+            Leaf(sgml, "CURDEF", "CAD") + "<CCACCTFROM>" + Leaf(sgml, "ACCTID", "TEST") + "</CCACCTFROM><BANKTRANLIST>" + row + "</BANKTRANLIST><LEDGERBAL>" +
+            Leaf(sgml, "BALAMT", "90.00") + Leaf(sgml, "DTASOF", "20250105") + "</LEDGERBAL></CCSTMTRS></OFX>";
+
+        return (content, row);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void Reads_transaction_and_ledger_without_rewriting_raw_record(bool sgml)
+    public void Keeps_each_transaction_block_as_written_and_parses_it_with_the_header(bool sgml)
     {
-        string Leaf(string name, string value) => $"<{name}>{value}" + (sgml ? "" : $"</{name}>");
-        var row = "<STMTTRN>" + Leaf("TRNAMT", "-12.40") + Leaf("DTPOSTED", "20250104120000[-5:EST]") + Leaf("FITID", "TEST-ID") +
-            Leaf("NAME", sgml ? "Books & paper" : "Books &amp; paper") + "</STMTTRN>";
-        var file = new StatementFile((sgml ? "OFXHEADER:100\nDATA:OFXSGML\n\n" : "<?xml version=\"1.0\"?>") + "<OFX><CCSTMTRS>" +
-            Leaf("CURDEF", "CAD") + "<CCACCTFROM>" + Leaf("ACCTID", "TEST") + "</CCACCTFROM><BANKTRANLIST>" + row + "</BANKTRANLIST><LEDGERBAL>" +
-            Leaf("BALAMT", "90.00") + Leaf("DTASOF", "20250105") + "</LEDGERBAL></CCSTMTRS></OFX>");
+        var (content, row) = Sample(sgml);
         using var services = new ServiceCollection().AddTransactionImport().BuildServiceProvider();
-        var parser = Assert.Single(services.GetServices<IStatementParser>(), parser => parser.CanParse(file));
-        var parsed = parser.Parse(file);
+        var file = new StatementFile(content);
+
+        var raw = Assert.Single(services.GetServices<IStatementReader>(), reader => reader.CanRead(file)).Read(file);
+        var parsed = Assert.Single(services.GetServices<IStatementParser>(), parser => parser.Format == raw.Format).Parse(raw);
+
+        Assert.Equal("OFX", raw.Format);
+        Assert.Equal([row], raw.Records);
+        Assert.DoesNotContain("<STMTTRN>", raw.Header);
         Assert.Equal("TEST", parsed.AccountHint);
         Assert.Equal(new StatementBalance(new(2025, 1, 5), 90m, "CAD"), parsed.ClosingBalance);
-        Assert.Equal(new ParsedTransaction(new(2025, 1, 4), -12.40m, "CAD", "Books & paper", "TEST-ID", row, "TEST"), Assert.Single(parsed.Transactions));
+        Assert.Equal(new ParsedTransaction(new(2025, 1, 4), -12.40m, "CAD", "Books & paper", "TEST-ID", "TEST"), Assert.Single(parsed.Transactions));
+    }
+
+    [Fact]
+    public void A_stored_statement_without_a_ledger_balance_has_no_closing_balance()
+    {
+        var (content, row) = Sample(false);
+        var header = content.Replace(row, "");
+        header = header[..header.IndexOf("<LEDGERBAL>", StringComparison.Ordinal)] + "</CCSTMTRS></OFX>";
+        using var services = new ServiceCollection().AddTransactionImport().BuildServiceProvider();
+
+        var parsed = services.GetServices<IStatementParser>().Single(parser => parser.Format == "OFX").Parse(new RawStatement("OFX", header, [row]));
+
+        Assert.Null(parsed.ClosingBalance);
+        Assert.Single(parsed.Transactions);
+    }
+
+    [Fact]
+    public void A_bad_record_names_its_position_and_never_quotes_its_text()
+    {
+        var (content, row) = Sample(false);
+        var broken = row.Replace("-12.40", "SECRET-AMOUNT");
+        using var services = new ServiceCollection().AddTransactionImport().BuildServiceProvider();
+        var raw = Assert.Single(services.GetServices<IStatementReader>(), reader => reader.CanRead(new(content))).Read(new(content));
+
+        var error = Assert.Throws<StatementRecordException>(() => services.GetServices<IStatementParser>().Single(parser => parser.Format == "OFX")
+            .Parse(raw with { Records = [row, broken] }));
+
+        Assert.Equal(1, error.RecordIndex);
+        Assert.DoesNotContain("SECRET-AMOUNT", error.ToString());
+    }
+
+    [Fact]
+    public void A_broken_header_does_not_quote_the_statement()
+    {
+        using var services = new ServiceCollection().AddTransactionImport().BuildServiceProvider();
+
+        var error = Assert.Throws<FormatException>(() => services.GetServices<IStatementParser>().Single(parser => parser.Format == "OFX")
+            .Parse(new RawStatement("OFX", "<OFX><CCSTMTRS><CURDEF>SECRET-HEADER</OFX>", [])));
+
+        Assert.Null(error.InnerException);
+        Assert.DoesNotContain("SECRET-HEADER", error.ToString());
+    }
+
+    [Fact]
+    public void A_file_with_stray_transaction_markup_is_rejected_by_the_reader()
+    {
+        var (content, _) = Sample(false);
+        var stray = new StatementFile(content + "<STMTTRN>");
+        using var services = new ServiceCollection().AddTransactionImport().BuildServiceProvider();
+
+        Assert.Throws<FormatException>(() => services.GetServices<IStatementReader>().Single(reader => reader.CanRead(stray)).Read(stray));
     }
 }

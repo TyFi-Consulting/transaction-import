@@ -19,7 +19,7 @@ jobs:
       - name: Pack
         shell: bash
         run: |
-          version=0.1.0-preview.${GITHUB_RUN_NUMBER}
+          version=0.2.0-preview.${GITHUB_RUN_NUMBER}
           if [[ $GITHUB_REF_TYPE == tag ]]; then version=${GITHUB_REF_NAME#v}; fi
           dotnet pack src/TyFi.TransactionImport -c Release -p:PackageVersion="$version" -o artifacts
       - uses: actions/upload-artifact@v6

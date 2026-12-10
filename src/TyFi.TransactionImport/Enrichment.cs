@@ -50,6 +50,11 @@ public static class ImportRegistration
     public static IServiceCollection AddTransactionImport(this IServiceCollection services) => services
         .AddSingleton<IAmountParser, AmountParser>()
         .AddSingleton<IStatementDateParser, StatementDateParser>()
+        .AddSingleton<IStatementReader, OfxReader>()
+        .AddSingleton<IStatementReader, RbcReader>()
+        .AddSingleton<IStatementReader, SimpliiReader>()
+        .AddSingleton<IStatementReader, TangerineReader>()
+        .AddSingleton<IStatementReader, PayPalReader>()
         .AddSingleton<IStatementParser, OfxParser>()
         .AddSingleton<IStatementParser, RbcParser>()
         .AddSingleton<IStatementParser, SimpliiParser>()

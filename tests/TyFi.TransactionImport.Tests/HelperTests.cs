@@ -33,8 +33,8 @@ public class HelperTests
             "Tangerine" => new TangerineParser(amounts.Object, dates.Object),
             _ => new PayPalParser(amounts.Object, dates.Object)
         };
-        var result = Assert.Single(parser.Parse(new(header + "\n" + raw, format)).Transactions);
-        Assert.Equal(new ParsedTransaction(date, 42.35m, "CAD", "Books", format == "PayPal" ? "TEST-ID" : null, raw), result);
+        var result = Assert.Single(parser.Parse(new RawStatement(format, header, [raw])).Transactions);
+        Assert.Equal(new ParsedTransaction(date, 42.35m, "CAD", "Books", format == "PayPal" ? "TEST-ID" : null), result);
         dates.VerifyAll();
         amounts.VerifyAll();
     }
