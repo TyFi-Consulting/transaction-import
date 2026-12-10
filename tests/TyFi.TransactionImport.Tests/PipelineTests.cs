@@ -17,7 +17,7 @@ public class PipelineTests
     {
         using var services = new ServiceCollection().AddTransactionImport().BuildServiceProvider();
         var date = new DateOnly(2025, 1, 1);
-        var draft = new TransactionDraft(new(date, -10m, "CAD", "Test - purchase", bankId, "synthetic"));
+        var draft = new TransactionDraft(new(date, -10m, "CAD", "Test - purchase", bankId));
         var stored = new StoredTransaction("original", upload, new(account, -10m, storedDescription, date), "original-id");
         var result = services.GetRequiredService<EnrichmentPipeline>().Apply([draft, draft], new("target", "current", trust, [stored]));
         Assert.Equal(2, result.Count);

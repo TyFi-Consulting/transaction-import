@@ -2,6 +2,8 @@
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <WarningsAsErrors>$(WarningsAsErrors);CS1591;CS1573</WarningsAsErrors>
     <ImplicitUsings>enable</ImplicitUsings>
     <PackageId>TyFi.TransactionImport</PackageId>
     <PackageReadmeFile>README.md</PackageReadmeFile>
