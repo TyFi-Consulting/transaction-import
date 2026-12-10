@@ -52,7 +52,7 @@ jobs:
 
   cleanup:
     needs: [pack, publish]
-    if: always()
+    if: needs.publish.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       actions: write

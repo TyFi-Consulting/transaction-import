@@ -39,6 +39,26 @@ public class OfxTests
     }
 
     [Fact]
+    public void Stored_records_replay_with_their_inherited_xml_namespaces()
+    {
+        var (content, row) = Sample(false);
+        var extended = row.Replace("</STMTTRN>", "<bank:metadata/><list:detail/></STMTTRN>");
+        var file = content.Replace("<CCSTMTRS>", "<CCSTMTRS xmlns:bank=\"urn:bank\">")
+            .Replace("<BANKTRANLIST>", "<BANKTRANLIST xmlns:list=\"urn:list\">")
+            .Replace(row, extended);
+
+        var raw = new OfxReader().Read(new StatementFile(file));
+        var parser = new OfxParser(new AmountParser(), new StatementDateParser());
+
+        Assert.Equal(extended, Assert.Single(raw.Records));
+        Assert.Equal("TEST-ID", Assert.Single(parser.Parse(raw).Transactions).BankTransactionId);
+        var invalid = raw with { Records = [extended, extended.Replace("bank:metadata", "undeclared:metadata")] };
+        var error = Assert.Throws<StatementRecordException>(() => parser.Parse(invalid));
+        Assert.Equal(1, error.RecordIndex);
+        Assert.Null(error.InnerException);
+    }
+
+    [Fact]
     public void A_stored_statement_without_a_ledger_balance_has_no_closing_balance()
     {
         var (content, row) = Sample(false);
@@ -102,6 +122,7 @@ public class OfxTests
             content.Replace(row, $"<!--{row}-->"),
             content.Replace(row, "") + row,
             content.Replace(row, "").Replace("</CCSTMTRS>", row + "</CCSTMTRS>"),
+            content.Replace("</BANKTRANLIST>", "</BANKTRANLIST><BANKTRANLIST>" + row + "</BANKTRANLIST>"),
             content.Replace("<STMTTRN>", "<STMTTRN >")
         })
         {

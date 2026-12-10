@@ -32,7 +32,8 @@ public sealed class OfxReader : IStatementReader
             var statements = document.Descendants().Where(node => node.Name == "STMTRS" || node.Name == "CCSTMTRS").ToArray();
             var transactions = document.Descendants().Where(node => node.Name.LocalName == "STMTTRN").ToArray();
             var records = Transaction.Matches(file.Content).Select(match => match.Value).ToArray();
-            if (statements.Length != 1 || transactions.Length != records.Length || transactions.Any(node => node.Name != "STMTTRN" ||
+            if (statements.Length != 1 || statements[0].Elements("BANKTRANLIST").Skip(1).Any() ||
+                transactions.Length != records.Length || transactions.Any(node => node.Name != "STMTTRN" ||
                 node.Parent?.Name != "BANKTRANLIST" || node.Parent.Parent != statements[0]))
             {
                 throw new FormatException("Unexpected OFX transaction structure.");
