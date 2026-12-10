@@ -23,10 +23,12 @@ jobs:
           if [[ $GITHUB_REF_TYPE == tag ]]; then version=${GITHUB_REF_NAME#v}; fi
           dotnet pack src/TyFi.TransactionImport -c Release -p:PackageVersion="$version" -o artifacts
       - uses: actions/upload-artifact@v6
+        if: github.event_name == 'push' && github.ref_type == 'tag'
         with:
           name: package
           path: artifacts/*.nupkg
           if-no-files-found: error
+          retention-days: 1
 
   publish:
     if: github.event_name == 'push' && github.ref_type == 'tag'
@@ -48,3 +50,19 @@ jobs:
         env:
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
         run: dotnet nuget push 'artifacts/*.nupkg' --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
+
+  cleanup:
+    needs: [pack, publish]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Remove this run's package handoff
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" --jq '.artifacts[].id' |
+          while read -r artifact_id; do
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id"
+          done
