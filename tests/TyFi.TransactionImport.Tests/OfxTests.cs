@@ -80,6 +80,38 @@ public class OfxTests
     }
 
     [Fact]
+    public void The_reader_preserves_multiple_real_records_in_order_and_leaves_their_surroundings_intact()
+    {
+        var (content, first) = Sample(false);
+        var second = first.Replace("TEST-ID", "SECOND-ID").Replace("<NAME>", "\r\n<NAME>");
+        var separator = "\r\n<!-- between records -->\n";
+
+        var raw = new OfxReader().Read(new StatementFile(content.Replace(first, first + separator + second)));
+
+        Assert.Equal([first, second], raw.Records);
+        Assert.Equal(content.Replace(first, separator), raw.Header);
+    }
+
+    [Fact]
+    public void The_reader_rejects_transaction_blocks_outside_the_statement_list()
+    {
+        var (content, row) = Sample(false);
+        var reader = new OfxReader();
+        foreach (var unsupported in new[]
+        {
+            content.Replace(row, $"<!--{row}-->"),
+            content.Replace(row, "") + row,
+            content.Replace(row, "").Replace("</CCSTMTRS>", row + "</CCSTMTRS>"),
+            content.Replace("<STMTTRN>", "<STMTTRN >")
+        })
+        {
+            var error = Assert.Throws<FormatException>(() => reader.Read(new StatementFile(unsupported)));
+            Assert.Null(error.InnerException);
+            Assert.DoesNotContain("TEST-ID", error.Message);
+        }
+    }
+
+    [Fact]
     public void A_file_with_stray_transaction_markup_is_rejected_by_the_reader()
     {
         var (content, _) = Sample(false);

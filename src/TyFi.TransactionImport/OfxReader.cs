@@ -1,4 +1,6 @@
 using System.Text.RegularExpressions;
+using System.Xml;
+using System.Xml.Linq;
 
 namespace TyFi.TransactionImport;
 
@@ -24,12 +26,35 @@ public sealed class OfxReader : IStatementReader
         {
             throw new FormatException("Unrecognized OFX payload.");
         }
-        var records = Transaction.Matches(file.Content).Select(match => match.Value).ToArray();
-        var header = Transaction.Replace(file.Content, "");
-        if (header.Contains("<STMTTRN>", StringComparison.Ordinal))
+        try
+        {
+            var document = OfxXml.Parse(file.Content, "OFX");
+            var statements = document.Descendants().Where(node => node.Name == "STMTRS" || node.Name == "CCSTMTRS").ToArray();
+            var transactions = document.Descendants().Where(node => node.Name.LocalName == "STMTTRN").ToArray();
+            var records = Transaction.Matches(file.Content).Select(match => match.Value).ToArray();
+            if (statements.Length != 1 || transactions.Length != records.Length || transactions.Any(node => node.Name != "STMTTRN" ||
+                node.Parent?.Name != "BANKTRANLIST" || node.Parent.Parent != statements[0]))
+            {
+                throw new FormatException("Unexpected OFX transaction structure.");
+            }
+
+            const string marker = "TyFiRecordBoundary";
+            foreach (var transaction in transactions)
+            {
+                transaction.ReplaceWith(new XElement(marker));
+            }
+
+            var markedText = Transaction.Replace(file.Content, $"<{marker}/>");
+            if (!XNode.DeepEquals(document, OfxXml.Parse(markedText, "OFX")))
+            {
+                throw new FormatException("Unexpected OFX transaction boundaries.");
+            }
+
+            return new("OFX", Transaction.Replace(file.Content, ""), records);
+        }
+        catch (XmlException)
         {
             throw new FormatException("Unexpected OFX transaction structure.");
         }
-        return new("OFX", header, records);
     }
 }
