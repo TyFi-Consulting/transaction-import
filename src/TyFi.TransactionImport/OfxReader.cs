@@ -7,6 +7,9 @@ namespace TyFi.TransactionImport;
 /// </summary>
 public sealed class OfxReader : IStatementReader
 {
+    /// <summary>
+    /// Matches a whole transaction block, including its original markup and line endings.
+    /// </summary>
     internal static readonly Regex Transaction = new(@"<STMTTRN>[\s\S]*?</STMTTRN>", RegexOptions.CultureInvariant);
 
     /// <inheritdoc />

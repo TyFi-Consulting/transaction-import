@@ -17,11 +17,10 @@ jobs:
           dotnet-version: '8.0.x'
       - run: dotnet test tests/TyFi.TransactionImport.Tests -c Release
       - name: Pack
+        if: github.event_name == 'push' && github.ref_type == 'tag'
         shell: bash
         run: |
-          version=0.2.0-preview.${GITHUB_RUN_NUMBER}
-          if [[ $GITHUB_REF_TYPE == tag ]]; then version=${GITHUB_REF_NAME#v}; fi
-          dotnet pack src/TyFi.TransactionImport -c Release -p:PackageVersion="$version" -o artifacts
+          dotnet pack src/TyFi.TransactionImport -c Release -p:PackageVersion="${GITHUB_REF_NAME#v}" -o artifacts
       - uses: actions/upload-artifact@v6
         if: github.event_name == 'push' && github.ref_type == 'tag'
         with:

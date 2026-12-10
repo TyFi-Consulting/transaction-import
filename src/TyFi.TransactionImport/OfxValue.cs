@@ -2,9 +2,23 @@ using System.Xml.Linq;
 
 namespace TyFi.TransactionImport;
 
+/// <summary>
+/// Extracts leaf values from OFX elements after XML or SGML decoding.
+/// </summary>
 internal static class OfxValue
 {
+    /// <summary>
+    /// Returns a trimmed child value or null for a missing or blank element.
+    /// </summary>
     internal static string? Optional(XElement element, string tag) => element.Element(tag)?.Value.Trim() is { Length: > 0 } value ? value : null;
+
+    /// <summary>
+    /// Requires a nonblank child value and reports only the tag name on failure.
+    /// </summary>
     internal static string Required(XElement element, string tag) => Optional(element, tag) ?? throw new FormatException($"Missing OFX {tag}.");
+
+    /// <summary>
+    /// Extracts the eight-character calendar date prefix from an OFX date or timestamp.
+    /// </summary>
     internal static string Date(XElement element, string tag) => Required(element, tag) is { Length: >= 8 } value ? value[..8] : throw new FormatException($"Invalid OFX {tag}.");
 }

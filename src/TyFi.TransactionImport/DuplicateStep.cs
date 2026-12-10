@@ -1,7 +1,12 @@
 namespace TyFi.TransactionImport;
 
+/// <summary>
+/// Marks matches within the same account, preferring bank IDs and otherwise comparing
+/// fingerprints across uploads when the account's bank-ID policy permits it.
+/// </summary>
 public sealed class DuplicateStep : IEnrichmentStep
 {
+    /// <inheritdoc />
     public IReadOnlyList<TransactionDraft> Apply(IReadOnlyList<TransactionDraft> batch, ImportContext context)
     {
         var stored = context.Existing.Where(row => row.Fingerprint.Account == context.Account).ToArray();

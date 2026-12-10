@@ -7,7 +7,17 @@ namespace TyFi.TransactionImport;
 /// </summary>
 public abstract class CsvStatementReader : IStatementReader
 {
+    /// <summary>
+    /// Gets the stable format name written to the raw statement.
+    /// </summary>
     protected abstract string Format { get; }
+
+    /// <summary>
+    /// Recognizes the column layout, taking an explicit format hint into account.
+    /// </summary>
+    /// <param name="headers">Trimmed column names from the header record.</param>
+    /// <param name="hinted">Whether the caller explicitly selected this reader's format.</param>
+    /// <returns>True when the header is supported by this format.</returns>
     protected abstract bool Accepts(string[] headers, bool hinted);
 
     /// <inheritdoc />

@@ -5,12 +5,28 @@ namespace TyFi.TransactionImport;
 /// <summary>
 /// Parses stored CSV records. Depends only on the raw statement, never on a file name or the clock.
 /// </summary>
+/// <param name="amounts">Parses numeric fields under the shared statement conventions.</param>
+/// <param name="dates">Interprets posting dates without locale-dependent conversions.</param>
 public abstract class CsvStatementParser(IAmountParser amounts, IStatementDateParser dates) : IStatementParser
 {
     /// <inheritdoc />
     public abstract string Format { get; }
+
+    /// <summary>
+    /// Maps the current CSV record to the financial fields defined by this format.
+    /// </summary>
+    /// <param name="row">Reader positioned on a record with a validated column count.</param>
+    /// <returns>The transaction for that record.</returns>
     protected abstract ParsedTransaction Convert(CsvReader row);
+
+    /// <summary>
+    /// Gets the amount parser shared by the format-specific column mappings.
+    /// </summary>
     protected IAmountParser Amounts { get; } = amounts ?? throw new ArgumentNullException(nameof(amounts));
+
+    /// <summary>
+    /// Gets the date parser shared by the format-specific column mappings.
+    /// </summary>
     protected IStatementDateParser Dates { get; } = dates ?? throw new ArgumentNullException(nameof(dates));
 
     /// <inheritdoc />

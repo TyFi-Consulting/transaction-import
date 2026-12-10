@@ -78,7 +78,7 @@ Consumers use a versioned `PackageReference` to `TyFi.TransactionImport` from nu
 For unpublished changes, pack to a temporary local feed and test the resulting NuGet
 package rather than depending on a sibling checkout.
 
-Pull requests run the tests and pack without publishing. To release, configure a
+Pull requests build and run the tests. Only version-tag pushes pack and publish. To release, configure a
 nuget.org trusted publishing policy for the `TyFi-Consulting/transaction-import`
 repository and the `release.yml` workflow, and set the GitHub Actions variable
 `NUGET_USER` to the matching NuGet username. Push a version tag (for example

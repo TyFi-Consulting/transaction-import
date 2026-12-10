@@ -5,6 +5,8 @@ namespace TyFi.TransactionImport;
 /// <summary>
 /// Parses stored OFX records. Depends only on the raw statement.
 /// </summary>
+/// <param name="amounts">Parses transaction amounts and the ledger balance.</param>
+/// <param name="dates">Parses the calendar portion of OFX timestamps.</param>
 public sealed class OfxParser(IAmountParser amounts, IStatementDateParser dates) : IStatementParser
 {
     private readonly IAmountParser _amounts = amounts ?? throw new ArgumentNullException(nameof(amounts));

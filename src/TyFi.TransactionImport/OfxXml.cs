@@ -3,6 +3,9 @@ using System.Xml.Linq;
 
 namespace TyFi.TransactionImport;
 
+/// <summary>
+/// Converts OFX fragments to XML elements, closing SGML leaf tags when needed.
+/// </summary>
 internal static class OfxXml
 {
     /// <summary>
