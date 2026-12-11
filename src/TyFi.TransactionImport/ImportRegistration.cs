@@ -25,6 +25,7 @@ public static class ImportRegistration
         .AddSingleton<IStatementParser, SimpliiParser>()
         .AddSingleton<IStatementParser, TangerineParser>()
         .AddSingleton<IStatementParser, PayPalParser>()
+        .AddSingleton<IStatementParser, MintParser>()
         .AddSingleton<IEnrichmentStep, FingerprintStep>()
         .AddSingleton<IEnrichmentStep, DuplicateStep>()
         .AddTransient<EnrichmentPipeline>()
