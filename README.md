@@ -72,7 +72,9 @@ does not delete it or change the original. The app decides what to commit after 
 For a mixed RBC export, group rows by `AccountHint`, resolve and authorize each target
 account, and run enrichment separately with that account's `ImportContext`. A hint is
 not permission to import. For OFX/ASO, `statement.ClosingBalance` is available separately
-from the transactions. Register custom `IEnrichmentStep` implementations after
+from the transactions. `statement.Institution` names the issuer so an app can tell apart
+account numbers from different banks: the format name for CSV, the normalized `FI/ORG`
+for OFX/ASO, and null when a statement does not identify one (including Mint). Register custom `IEnrichmentStep` implementations after
 `AddTransactionImport()` to run them after duplicate detection.
 
 Run `dotnet test tests/TyFi.TransactionImport.Tests` and

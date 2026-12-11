@@ -13,6 +13,11 @@ public abstract class CsvStatementParser(IAmountParser amounts, IStatementDatePa
     public abstract string Format { get; }
 
     /// <summary>
+    /// Gets the institution reported for every statement of this format, or null when rows do not identify one.
+    /// </summary>
+    protected virtual string? Institution => Format;
+
+    /// <summary>
     /// Maps the current CSV record to the financial fields defined by this format.
     /// </summary>
     /// <param name="row">Reader positioned on a record with a validated column count.</param>
@@ -70,6 +75,6 @@ public abstract class CsvStatementParser(IAmountParser amounts, IStatementDatePa
             throw new FormatException("The CSV structure could not be read.");
         }
         var accounts = rows.Select(row => row.AccountHint).Distinct().Take(2).ToArray();
-        return new(accounts.Length == 1 ? accounts[0] : null, null, rows);
+        return new(accounts.Length == 1 ? accounts[0] : null, null, rows, Institution);
     }
 }
