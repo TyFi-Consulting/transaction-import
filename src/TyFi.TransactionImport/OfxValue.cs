@@ -23,6 +23,17 @@ internal static class OfxValue
     internal static string Date(XElement element, string tag) => Required(element, tag) is { Length: >= 8 } value ? value[..8] : throw new FormatException($"Invalid OFX {tag}.");
 
     /// <summary>
+    /// Joins a transaction's name and memo as "NAME - MEMO", uses whichever one is present alone, and requires at least one.
+    /// </summary>
+    internal static string Description(XElement transaction) => (Optional(transaction, "NAME"), Optional(transaction, "MEMO")) switch
+    {
+        (null, null) => throw new FormatException("Missing OFX NAME and MEMO."),
+        (var name, null) => name!,
+        (null, var memo) => memo,
+        var (name, memo) => $"{name} - {memo}"
+    };
+
+    /// <summary>
     /// Reads the institution name from SIGNONMSGSRSV1/SONRS/FI/ORG only, upper-cased with whitespace collapsed, or null when absent.
     /// </summary>
     internal static string? Institution(XElement document) => document.Element("SIGNONMSGSRSV1")?.Element("SONRS")?.Element("FI")?.Element("ORG")?.Value

@@ -81,6 +81,36 @@ public class OfxTests
         Assert.Equal(("ACCOUNT", null, 0), (account, balance, transactions.Count));
     }
 
+    [Theory]
+    [InlineData(true, "Books & paper", "Receipt 42", "Books & paper - Receipt 42")]
+    [InlineData(false, "Books &amp; paper", "Receipt 42", "Books & paper - Receipt 42")]
+    [InlineData(true, "Books", null, "Books")]
+    [InlineData(true, null, "Receipt 42", "Receipt 42")]
+    [InlineData(true, "  Books  ", "  Receipt 42  ", "Books - Receipt 42")]
+    public void The_description_joins_the_name_and_memo_the_way_the_old_importer_did(bool sgml, string? name, string? memo, string expected)
+    {
+        var (content, row) = Sample(sgml);
+        var written = "<STMTTRN>" + Leaf(sgml, "TRNAMT", "-1.00") + Leaf(sgml, "DTPOSTED", "20250104") +
+            (name is null ? "" : Leaf(sgml, "NAME", name)) + (memo is null ? "" : Leaf(sgml, "MEMO", memo)) + "</STMTTRN>";
+        var raw = new OfxReader().Read(new StatementFile(content.Replace(row, written)));
+
+        var parsed = new OfxParser(new AmountParser(), new StatementDateParser()).Parse(raw);
+
+        Assert.Equal(expected, Assert.Single(parsed.Transactions).Description);
+    }
+
+    [Fact]
+    public void A_record_with_neither_name_nor_memo_reports_only_its_position()
+    {
+        var (content, row) = Sample(false);
+        var bare = "<STMTTRN><TRNAMT>-1.00</TRNAMT><DTPOSTED>20250104</DTPOSTED></STMTTRN>";
+        var raw = new OfxReader().Read(new StatementFile(content.Replace(row, bare)));
+
+        var error = Assert.Throws<StatementRecordException>(() => new OfxParser(new AmountParser(), new StatementDateParser()).Parse(raw));
+
+        Assert.Equal(0, error.RecordIndex);
+    }
+
     [Fact]
     public void Stored_records_replay_with_their_inherited_xml_namespaces()
     {
