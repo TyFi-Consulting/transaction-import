@@ -54,6 +54,33 @@ public class OfxTests
         Assert.Null(anonymous.Institution);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void An_organization_outside_the_sign_on_block_is_never_the_institution(bool sgml)
+    {
+        var (content, _) = Sample(sgml);
+        var elsewhere = "<FI>" + Leaf(sgml, "ORG", "Unrelated") + "</FI>";
+        var signOn = "<SIGNONMSGSRSV1><SONRS><FI>" + Leaf(sgml, "ORG", "Real Bank") + "</FI></SONRS></SIGNONMSGSRSV1>";
+        var parser = new OfxParser(new AmountParser(), new StatementDateParser());
+
+        var shadowed = parser.Parse(new OfxReader().Read(new StatementFile(content.Replace("<OFX>", "<OFX>" + elsewhere + signOn))));
+        var absent = parser.Parse(new OfxReader().Read(new StatementFile(content.Replace("<OFX>", "<OFX>" + elsewhere))));
+
+        Assert.Equal("REAL BANK", shadowed.Institution);
+        Assert.Null(absent.Institution);
+    }
+
+    [Fact]
+    public void A_parsed_statement_still_deconstructs_into_three_values()
+    {
+        var statement = new ParsedStatement("ACCOUNT", null, [], "BANK");
+
+        var (account, balance, transactions) = statement;
+
+        Assert.Equal(("ACCOUNT", null, 0), (account, balance, transactions.Count));
+    }
+
     [Fact]
     public void Stored_records_replay_with_their_inherited_xml_namespaces()
     {

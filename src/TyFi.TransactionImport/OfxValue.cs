@@ -23,8 +23,8 @@ internal static class OfxValue
     internal static string Date(XElement element, string tag) => Required(element, tag) is { Length: >= 8 } value ? value[..8] : throw new FormatException($"Invalid OFX {tag}.");
 
     /// <summary>
-    /// Reads the institution name from the sign-on block, upper-cased with whitespace collapsed, or null when absent.
+    /// Reads the institution name from SIGNONMSGSRSV1/SONRS/FI/ORG only, upper-cased with whitespace collapsed, or null when absent.
     /// </summary>
-    internal static string? Institution(XElement document) => document.Descendants("ORG").FirstOrDefault(node => node.Parent?.Name == "FI")?.Value
+    internal static string? Institution(XElement document) => document.Element("SIGNONMSGSRSV1")?.Element("SONRS")?.Element("FI")?.Element("ORG")?.Value
         .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries) is { Length: > 0 } words ? string.Join(' ', words).ToUpperInvariant() : null;
 }
