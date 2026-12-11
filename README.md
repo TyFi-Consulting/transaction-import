@@ -21,8 +21,15 @@ a breaking change from 0.1.0, which had a single `Parse(StatementFile)` and a
 | Tangerine CSV | `Date`, `Amount`, `Transaction`, `Name`; or `Date`, `Description`, `Amount` **with** `FormatHint: "Tangerine"` | Signed CAD amounts. The generic layout needs an explicit source because the headers alone do not identify the bank. |
 | PayPal CSV | `Date`, `Currency`, `Net`, `Transaction ID`, `Name`, `Type` | The signed **net** amount in each row's currency, its transaction ID, and the name (or type if the name is blank). |
 
-CSV dates with slashes are month-first. Recognition uses content, not filenames. Mint
-exports are not supported.
+CSV dates with slashes are month-first. Recognition uses content, not filenames.
+
+**Historical Mint replay (0.3.0):** The migration supplies a `RawStatement` with format
+`Mint`, the stored CSV header, and the original ordered records. There is no Mint upload
+reader. The parser reads `Description`, uses CAD for this Canadian history, and retains
+each row's `Account Name` as a hint. It preserves `Amount` regardless of `Transaction Type`,
+except for the legacy `chequing personal` rule: negate the signed amount when the third
+CSV field is nonempty. Migration assigns the account from the old processed row's `Bank`,
+not the hint; it should compare date, amount and description by raw-row ID before cut-over.
 
 ## Application example
 
