@@ -38,6 +38,22 @@ public class OfxTests
         Assert.Equal(new ParsedTransaction(new(2025, 1, 4), -12.40m, "CAD", "Books & paper", "TEST-ID", "TEST"), Assert.Single(parsed.Transactions));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_institution_comes_from_the_sign_on_block_and_is_normalized(bool sgml)
+    {
+        var (content, _) = Sample(sgml);
+        var signOn = "<SIGNONMSGSRSV1><SONRS><FI>" + Leaf(sgml, "ORG", " Example  Bank ") + Leaf(sgml, "FID", "1") + "</FI></SONRS></SIGNONMSGSRSV1>";
+        var parser = new OfxParser(new AmountParser(), new StatementDateParser());
+
+        var named = parser.Parse(new OfxReader().Read(new StatementFile(content.Replace("<OFX>", "<OFX>" + signOn))));
+        var anonymous = parser.Parse(new OfxReader().Read(new StatementFile(content)));
+
+        Assert.Equal("EXAMPLE BANK", named.Institution);
+        Assert.Null(anonymous.Institution);
+    }
+
     [Fact]
     public void Stored_records_replay_with_their_inherited_xml_namespaces()
     {

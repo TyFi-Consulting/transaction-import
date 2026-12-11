@@ -26,10 +26,13 @@ public sealed class OfxParser(IAmountParser amounts, IStatementDateParser dates)
         string currency;
         StatementBalance? balance;
         XmlParserContext context;
+        string? institution;
         var sgml = statement.Header.AsSpan().TrimStart().StartsWith("OFXHEADER:");
         try
         {
-            var statements = OfxXml.Parse(statement.Header, "OFX").Descendants().Where(node => node.Name == "STMTRS" || node.Name == "CCSTMTRS").ToArray();
+            var document = OfxXml.Parse(statement.Header, "OFX");
+            institution = OfxValue.Institution(document);
+            var statements = document.Descendants().Where(node => node.Name == "STMTRS" || node.Name == "CCSTMTRS").ToArray();
             if (statements.Length != 1)
             {
                 throw new FormatException("Expected one bank or credit card statement per file.");
@@ -66,6 +69,6 @@ public sealed class OfxParser(IAmountParser amounts, IStatementDateParser dates)
                 throw new StatementRecordException(transactions.Count);
             }
         }
-        return new(account, balance, transactions);
+        return new(account, balance, transactions, institution);
     }
 }

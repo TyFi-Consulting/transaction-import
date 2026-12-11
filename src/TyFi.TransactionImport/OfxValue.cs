@@ -21,4 +21,10 @@ internal static class OfxValue
     /// Extracts the eight-character calendar date prefix from an OFX date or timestamp.
     /// </summary>
     internal static string Date(XElement element, string tag) => Required(element, tag) is { Length: >= 8 } value ? value[..8] : throw new FormatException($"Invalid OFX {tag}.");
+
+    /// <summary>
+    /// Reads the institution name from the sign-on block, upper-cased with whitespace collapsed, or null when absent.
+    /// </summary>
+    internal static string? Institution(XElement document) => document.Descendants("ORG").FirstOrDefault(node => node.Parent?.Name == "FI")?.Value
+        .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries) is { Length: > 0 } words ? string.Join(' ', words).ToUpperInvariant() : null;
 }

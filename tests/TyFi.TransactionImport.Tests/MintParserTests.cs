@@ -22,6 +22,7 @@ public sealed class MintParserTests
         var parsed = parser.Parse(raw);
 
         Assert.Null(parsed.AccountHint);
+        Assert.Null(parsed.Institution);
         Assert.Null(parsed.ClosingBalance);
         Assert.Equal(new ParsedTransaction(new DateOnly(2025, 3, 4), 10.25m, "CAD", "Books, used", null, "Cash"), parsed.Transactions[0]);
         Assert.Equal(new[] { 10.25m, -12m, 3m, -4m }, parsed.Transactions.Select(row => row.Amount));

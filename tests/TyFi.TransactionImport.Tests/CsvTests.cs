@@ -27,6 +27,7 @@ public class CsvTests
         Assert.Equal(header, raw.Header);
         Assert.Equal([record], raw.Records);
         Assert.Equal(account, parsed.AccountHint);
+        Assert.Equal(format, parsed.Institution);
         Assert.Equal(new ParsedTransaction(new(2025, 3, 4), -10m, currency, description, id, account), Assert.Single(parsed.Transactions));
     }
 

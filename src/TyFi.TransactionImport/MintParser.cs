@@ -13,6 +13,9 @@ public sealed class MintParser(IAmountParser amounts, IStatementDateParser dates
     public override string Format => "Mint";
 
     /// <inheritdoc />
+    protected override string? Institution => null;
+
+    /// <inheritdoc />
     protected override ParsedTransaction Convert(CsvReader row)
     {
         var account = CsvText.Required(row, "Account Name");
