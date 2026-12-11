@@ -62,7 +62,7 @@ public sealed class OfxParser(IAmountParser amounts, IStatementDateParser dates)
             {
                 var node = OfxXml.Parse(record, "STMTTRN", sgml, context);
                 transactions.Add(new(_dates.Parse(OfxValue.Date(node, "DTPOSTED")), _amounts.Parse(OfxValue.Required(node, "TRNAMT")), currency,
-                    OfxValue.Optional(node, "NAME") ?? OfxValue.Required(node, "MEMO"), OfxValue.Optional(node, "FITID"), account));
+                    OfxValue.Description(node), OfxValue.Optional(node, "FITID"), account));
             }
             catch (Exception error) when (error is FormatException or OverflowException or XmlException)
             {

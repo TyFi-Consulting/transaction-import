@@ -15,7 +15,7 @@ a breaking change from 0.1.0, which had a single `Parse(StatementFile)` and a
 
 | Import type | How the parser recognizes it | What the application receives |
 | --- | --- | --- |
-| OFX or ASO | OFX SGML or XML containing one bank or credit-card statement; ASO uses the same payload. | Signed amounts in the statement currency, account number and transaction IDs when present, and the ledger closing balance when supplied. |
+| OFX or ASO | OFX SGML or XML containing one bank or credit-card statement; ASO uses the same payload. | Signed amounts in the statement currency, account number and transaction IDs when present, the description as `NAME - MEMO` (or whichever is present), and the ledger closing balance when supplied. |
 | RBC CSV | `Transaction Date`, `Description 1`, `CAD$`, `USD$` | Each row uses its one populated currency column. An optional `Account Number` is retained per row, so a single export can contain multiple accounts. |
 | Simplii CSV | `Date`, `Transaction Details`, `Funds Out`, `Funds In` | CAD transactions; an outgoing amount becomes negative. Exactly one amount column must be populated per row. |
 | Tangerine CSV | `Date`, `Amount`, `Transaction`, `Name`; or `Date`, `Description`, `Amount` **with** `FormatHint: "Tangerine"` | Signed CAD amounts. The generic layout needs an explicit source because the headers alone do not identify the bank. |
@@ -23,13 +23,13 @@ a breaking change from 0.1.0, which had a single `Parse(StatementFile)` and a
 
 CSV dates with slashes are month-first. Recognition uses content, not filenames.
 
-**Historical Mint replay (0.3.0):** The migration supplies a `RawStatement` with format
+**Historical Mint replay:** The migration supplies a `RawStatement` with format
 `Mint`, the stored CSV header, and the original ordered records. There is no Mint upload
 reader. The parser reads `Description`, uses CAD for this Canadian history, and retains
-each row's `Account Name` as a hint. It preserves `Amount` regardless of `Transaction Type`,
-except for the legacy `chequing personal` rule: negate the signed amount when the third
-CSV field is nonempty. Migration assigns the account from the old processed row's `Bank`,
-not the hint; it should compare date, amount and description by raw-row ID before cut-over.
+each row's `Account Name` as a hint. Mint writes every amount as a positive number, so the
+sign comes from `Transaction Type`: `debit` is negative and `credit` is positive, matching the
+bank CSVs. Any other type is a record error. The migration decides each row's account, not
+the hint.
 
 ## Application example
 
